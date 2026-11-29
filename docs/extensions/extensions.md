@@ -5,7 +5,7 @@ These extensions allow to alter the behavior of the Windows service in order to 
 
 ## Available extensions
 
-* [Shared Directory Mapper](../xml-config-file.md#shareddirectorymapping) - Allows mapping shared drives before starting the executable
+* Shared directory mapping is built into WinSW 3.x. Configure it with [`<sharedDirectoryMapping>`](../xml-config-file.md#shareddirectorymapping) to map shared drives before starting the executable.
 
 ## Developer guide
 

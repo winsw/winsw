@@ -293,22 +293,16 @@ SECTION: Other options
   -->
 
 <!--
-SECTION: Extensions
-This configuration section allows specifying custom extensions.
-More info is available here: https://github.com/winsw/winsw/blob/master/docs/extensions/extensions.md
+SECTION: Shared directory mapping
+Maps shared directories before starting the executable.
+More info is available here: https://github.com/winsw/winsw/blob/v3/docs/xml-config-file.md#shareddirectorymapping
 -->
 
 <!--
-<extensions>
-  Extension 1: id values must be unique
-  <extension enabled="true" id="extension1" className="winsw.Plugins.SharedDirectoryMapper.SharedDirectoryMapper">
-    <mapping>
-      <map enabled="false" label="N:" uncpath="\\UNC"/>
-      <map enabled="false" label="M:" uncpath="\\UNC2"/>
-    </mapping>
-  </extension>
-  ...
-</extensions>
+<sharedDirectoryMapping>
+  <map label="N:" uncpath="\\server\share" />
+  <map label="M:" uncpath="\\server\other-share" />
+</sharedDirectoryMapping>
 -->
 
 </service>
