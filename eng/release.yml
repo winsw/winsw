@@ -11,13 +11,11 @@ steps:
 - download: winsw
   artifact: WinSW-net461.exe_Release
 - download: winsw
-  artifact: WinSW-x64.zip_Release
-- download: winsw
-  artifact: WinSW-x86.zip_Release
-- download: winsw
   artifact: WinSW-x64.exe_Release
 - download: winsw
   artifact: WinSW-x86.exe_Release
+- download: winsw
+  artifact: WinSW-arm64.exe_Release
 - ${{ if ne(variables['Build.RequestedForEmail'], '') }}:
   - task: GitHubRelease@1
     inputs:
