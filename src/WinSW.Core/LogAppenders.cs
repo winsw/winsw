@@ -369,9 +369,6 @@ namespace WinSW
 
         private void CopyStreamWithRotation(StreamReader reader, string extension)
         {
-            // lock required as the timer thread and the thread that will write to the stream could try and access the file stream at the same time
-            object fileLock = new();
-
             string baseDirectory = Path.GetDirectoryName(this.BaseLogFileName)!;
             string baseFileName = Path.GetFileName(this.BaseLogFileName);
             string logFile = this.BaseLogFileName + extension;
@@ -379,6 +376,10 @@ namespace WinSW
             var writer = new FileStream(logFile, FileMode.Append);
             var copy = new StreamCopyOperation(reader.BaseStream, writer);
             long fileLength = new FileInfo(logFile).Length;
+
+            // The timer thread replaces the writer while this thread may be blocked in CopyLine.
+            // CopyLine takes the same lock for every write, so it never writes to a disposed writer.
+            object fileLock = copy.WriterLock;
 
             // We auto roll at time is configured then we need to create a timer and wait until time is elasped and roll the file over
             if (this.AutoRollAtTime is TimeSpan autoRollAtTime)
@@ -395,13 +396,20 @@ namespace WinSW
                         {
                             writer.Dispose();
 
-                            var now = DateTime.Now.AddDays(-1);
-                            int nextFileNumber = this.GetNextFileNumber(extension, baseDirectory, baseFileName, now);
-                            string nextFileName = Path.Combine(baseDirectory, string.Format("{0}.{1}.#{2:D4}{3}", baseFileName, now.ToString(this.FilePattern), nextFileNumber, extension));
-                            File.Move(logFile, nextFileName);
-
-                            copy.Writer = writer = new FileStream(logFile, FileMode.Create);
-                            fileLength = new FileInfo(logFile).Length;
+                            try
+                            {
+                                var now = DateTime.Now.AddDays(-1);
+                                int nextFileNumber = this.GetNextFileNumber(extension, baseDirectory, baseFileName, now);
+                                string nextFileName = Path.Combine(baseDirectory, string.Format("{0}.{1}.#{2:D4}{3}", baseFileName, now.ToString(this.FilePattern), nextFileNumber, extension));
+                                File.Move(logFile, nextFileName);
+                            }
+                            finally
+                            {
+                                // Reopen the log file even if the roll failed, or else every later write would fail.
+                                // Append keeps the content if the file could not be moved.
+                                copy.Writer = writer = new FileStream(logFile, FileMode.Append);
+                                fileLength = new FileInfo(logFile).Length;
+                            }
                         }
 
                         // Next day so check if file can be zipped
@@ -583,6 +591,11 @@ namespace WinSW
         private readonly byte[] buffer;
         private readonly Stream reader;
 
+        /// <summary>
+        /// Held while writing to <see cref="Writer"/>. Take it to replace the writer from another thread.
+        /// </summary>
+        internal readonly object WriterLock = new();
+
         private int startIndex;
         private int endIndex;
 
@@ -603,7 +616,6 @@ namespace WinSW
             var source = this.reader;
             int startIndex = this.startIndex;
             int endIndex = this.endIndex;
-            var destination = this.Writer;
 
             int total = 0;
             while (true)
@@ -623,15 +635,13 @@ namespace WinSW
                 {
                     int count = newLineIndex - startIndex + 1;
                     total += count;
-                    destination.Write(buffer, startIndex, count);
-                    destination.Flush();
+                    this.Write(buffer, startIndex, count);
                     startIndex = (newLineIndex + 1) % BufferSize;
                     break;
                 }
 
                 total += buffered;
-                destination.Write(buffer, startIndex, buffered);
-                destination.Flush();
+                this.Write(buffer, startIndex, buffered);
                 startIndex = 0;
             }
 
@@ -639,6 +649,17 @@ namespace WinSW
             this.endIndex = endIndex;
 
             return total;
+        }
+
+        private void Write(byte[] buffer, int offset, int count)
+        {
+            // Read the writer under the lock: it may have been replaced while this thread was blocked in Read.
+            lock (this.WriterLock)
+            {
+                var destination = this.Writer;
+                destination.Write(buffer, offset, count);
+                destination.Flush();
+            }
         }
     }
 }
