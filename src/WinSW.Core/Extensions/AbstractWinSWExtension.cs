@@ -1,4 +1,5 @@
-﻿using System.Xml;
+﻿using System.Collections.Generic;
+using System.Xml;
 
 namespace WinSW.Extensions
 {
@@ -33,6 +34,14 @@ namespace WinSW.Extensions
         public virtual void OnProcessTerminated(System.Diagnostics.Process process)
         {
             // Do nothing
+        }
+
+        /// <summary>
+        /// Returns non-secret fields for <c>winsw dev dump</c>. Do not return passwords, arguments, or environment values.
+        /// </summary>
+        public virtual IEnumerable<KeyValuePair<string, string>> ContributeSummary()
+        {
+            return new KeyValuePair<string, string>[0];
         }
     }
 }

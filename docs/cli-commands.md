@@ -241,3 +241,19 @@ Lists services managed by the current executable.
 ```console
 winsw dev list
 ```
+
+## `dev dump` command
+
+Prints a summary of the service and its configuration. Passwords, arguments, environment variables, and other secrets are omitted.
+
+### Usage
+
+```console
+winsw dev dump [<path-to-config>] [--format <markdown|csv>]
+```
+
+### Options
+
+- `--format <markdown|csv>`
+
+  Specifies the output format. markdown or csv. The default is markdown.
