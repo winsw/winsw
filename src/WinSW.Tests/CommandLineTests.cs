@@ -117,5 +117,42 @@ namespace WinSW.Tests
                 File.Delete(outputPath);
             }
         }
+
+        [Fact]
+        public void DevDump_PrintsSummaryWithoutSecrets()
+        {
+            const string Password = "secret-password-value";
+            const string Arguments = "--secret-argument-value";
+            string id = "winsw-summary-" + Guid.NewGuid().ToString("N");
+            var config = XmlServiceConfig.FromXml(
+$@"<service>
+  <id>{id}</id>
+  <executable>cmd.exe</executable>
+  <arguments>{Arguments}</arguments>
+  <serviceaccount>
+    <username>DOMAIN\svc</username>
+    <password>{Password}</password>
+  </serviceaccount>
+</service>");
+
+            string markdown = Helper.Test(new[] { "dev", "dump" }, config);
+            Assert.Contains(id, markdown);
+            Assert.Contains("NonExistent", markdown);
+            Assert.Contains("DOMAIN", markdown);
+            Assert.DoesNotContain(Password, markdown);
+            Assert.DoesNotContain(Arguments, markdown);
+
+            string csv = Helper.Test(new[] { "dev", "dump", "--format", "csv" }, config);
+            Assert.StartsWith("Section,Key,Value" + Environment.NewLine, csv);
+            Assert.DoesNotContain(Password, csv);
+        }
+
+        [Fact]
+        public void DevDump_RejectsUnknownFormat()
+        {
+            var result = Helper.ErrorTest(new[] { "dev", "dump", "--format", "json" });
+
+            Assert.Contains("json", result.Error);
+        }
     }
 }

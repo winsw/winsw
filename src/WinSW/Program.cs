@@ -19,6 +19,7 @@ using log4net.Config;
 using log4net.Core;
 using log4net.Layout;
 using Microsoft.Win32;
+using WinSW.Extensions;
 using WinSW.Logging;
 using WinSW.Native;
 using WinSW.Util;
@@ -304,6 +305,21 @@ namespace WinSW
                     list.SetHandler(DevList);
 
                     dev.Add(list);
+                }
+
+                {
+                    var format = new Option<string>("--format", "Specifies the output format. markdown or csv. The default is markdown.");
+                    format.SetDefaultValue("markdown");
+                    format.FromAmong("markdown", "csv");
+
+                    var dump = new Command("dump", "Prints a summary of the service and its configuration.")
+                    {
+                        config,
+                        format,
+                    };
+                    dump.SetHandler(DevDump, config, format);
+
+                    dev.Add(dump);
                 }
             }
 
@@ -925,6 +941,22 @@ namespace WinSW
                 }
             }
 
+            static void DevDump(string? pathToConfig, string format)
+            {
+                var config = LoadConfigAndInitLoggers(pathToConfig, true);
+                RunWithConsoleLoggerSuspended(() =>
+                {
+                    var manager = new WinSWExtensionManager(config);
+                    manager.LoadExtensions();
+                    Console.Write(ServiceSummary.Format(
+                        config,
+                        WrapperService.Version.ToString(),
+                        QueryServiceStatus(config.Name),
+                        format,
+                        manager.Extensions.Values));
+                });
+            }
+
             static void Customize(string output, string manufacturer)
             {
                 if (Resources.UpdateCompanyName(ExecutablePath, output, manufacturer))
@@ -1068,6 +1100,61 @@ namespace WinSW
                 }
 
                 Log.Info($"Service '{config.Format()}' was refreshed successfully.");
+            }
+        }
+
+        private static string QueryServiceStatus(string serviceName)
+        {
+            using var svc = new ServiceController(serviceName);
+            try
+            {
+                return svc.Status switch
+                {
+                    ServiceControllerStatus.StartPending => "Active (starting)",
+                    ServiceControllerStatus.StopPending => "Active (stopping)",
+                    ServiceControllerStatus.Running => "Active (running)",
+                    ServiceControllerStatus.ContinuePending => "Active (continuing)",
+                    ServiceControllerStatus.PausePending => "Active (pausing)",
+                    ServiceControllerStatus.Paused => "Active (paused)",
+                    _ => "Inactive (stopped)",
+                };
+            }
+            catch (InvalidOperationException e)
+            when (e.InnerException is Win32Exception inner && inner.NativeErrorCode == Errors.ERROR_SERVICE_DOES_NOT_EXIST)
+            {
+                return "NonExistent";
+            }
+        }
+
+        /// <summary>
+        /// Extension loading writes to the console logger. Suspend it so the summary stays machine-readable.
+        /// </summary>
+        private static void RunWithConsoleLoggerSuspended(Action action)
+        {
+            var appenders = LogManager.GetRepository(Assembly.GetExecutingAssembly()).GetAppenders();
+            var previous = new Level[appenders.Length];
+            for (int i = 0; i < appenders.Length; i++)
+            {
+                if (appenders[i] is WinSWConsoleAppender console)
+                {
+                    previous[i] = console.Threshold;
+                    console.Threshold = Level.Off;
+                }
+            }
+
+            try
+            {
+                action();
+            }
+            finally
+            {
+                for (int i = 0; i < appenders.Length; i++)
+                {
+                    if (appenders[i] is WinSWConsoleAppender console)
+                    {
+                        console.Threshold = previous[i];
+                    }
+                }
             }
         }
 

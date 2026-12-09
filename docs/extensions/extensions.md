@@ -24,6 +24,7 @@ Generic extension creation guideline:
 * The extension then can override event handlers offered by the upper class.
 * The extension should implement the configuration parsing from the `XmlNode`.
 * The extension should support disabling from the configuration file.
+* The extension can override `ContributeSummary` to add non-secret fields to [`winsw dev dump`](../cli-commands.md#dev-dump-command). Do not return passwords, arguments, environment values, or other secrets.
 
 WinSW engine will automatically locate your extension using the class name in the [XML configuration file](../xml-config-file.md).
 See configuration samples provided for the extensions in the core.

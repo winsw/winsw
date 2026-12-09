@@ -108,6 +108,7 @@ Experimental commands:
 | [dev ps](docs/cli-commands.md#dev-ps-command)     | Draws the process tree associated with the service. |
 | [dev kill](docs/cli-commands.md#dev-kill-command) | Terminates the service if it has stopped responding. |
 | [dev list](docs/cli-commands.md#dev-list-command) | Lists services managed by the current executable. |
+| [dev dump](docs/cli-commands.md#dev-dump-command) | Prints a summary of the service and its configuration. |
 
 Most commands require Administrator privileges to execute. WinSW will prompt for UAC in non-elevated sessions.
 
