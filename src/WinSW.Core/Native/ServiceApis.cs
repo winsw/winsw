@@ -17,6 +17,9 @@ namespace WinSW.Native
         [DllImport(Libraries.Advapi32, SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "ChangeServiceConfig2W")]
         internal static extern bool ChangeServiceConfig2(IntPtr serviceHandle, ServiceConfigInfoLevels infoLevel, in SERVICE_DELAYED_AUTO_START_INFO info);
 
+        [DllImport(Libraries.Advapi32, SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "ChangeServiceConfig2W")]
+        internal static extern bool ChangeServiceConfig2(IntPtr serviceHandle, ServiceConfigInfoLevels infoLevel, in SERVICE_REQUIRED_PRIVILEGES_INFO info);
+
         [DllImport(Libraries.Advapi32)]
         internal static extern bool CloseServiceHandle(IntPtr objectHandle);
 
@@ -158,6 +161,16 @@ namespace WinSW.Native
         internal struct SERVICE_DESCRIPTION
         {
             public string Description;
+        }
+
+        // https://docs.microsoft.com/windows/win32/api/winsvc/ns-winsvc-service_required_privileges_infow
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct SERVICE_REQUIRED_PRIVILEGES_INFO
+        {
+            /// <summary>
+            /// A multi-string: privilege names separated by null characters and terminated by two null characters.
+            /// </summary>
+            public string RequiredPrivileges;
         }
 
         // https://docs.microsoft.com/windows/win32/api/winsvc/ns-winsvc-service_failure_actionsw

@@ -18,6 +18,8 @@ executable: java
 #        action: reboot
 #resetFailure: 01:00:00
 #securityDescriptor: security descriptor string
+#requiredPrivileges:
+#    - SeChangeNotifyPrivilege
 #arguments: >
 #    -classpath 
 #    c:\cygwin\home\kohsuke\ws\hello-world\out\production\hello-world 
