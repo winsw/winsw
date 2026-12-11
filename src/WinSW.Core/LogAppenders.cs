@@ -248,9 +248,10 @@ namespace WinSW
         /// </summary>
         private void CopyStreamWithRotation(StreamReader reader, string ext)
         {
-            var writer = new FileStream(this.BaseLogFileName + ext, FileMode.Append);
+            string logFile = this.BaseLogFileName + ext;
+            var writer = this.OpenLogFile(logFile);
             var copy = new StreamCopyOperation(reader.BaseStream, writer);
-            long fileLength = new FileInfo(this.BaseLogFileName + ext).Length;
+            long fileLength = writer.Length;
 
             int written;
             while ((written = copy.CopyLine()) != 0)
@@ -277,22 +278,39 @@ namespace WinSW
                             }
                         }
 
-                        File.Move(this.BaseLogFileName + ext, this.BaseLogFileName + ".0" + ext);
+                        File.Move(logFile, this.BaseLogFileName + ".0" + ext);
                     }
-                    catch (IOException e)
+                    catch (Exception e)
                     {
                         this.EventLogger.LogEvent("Failed to roll log: " + e.Message);
                     }
 
-                    // even if the log rotation fails, create a new one, or else
-                    // we'll infinitely try to roll.
-                    copy.Writer = writer = new FileStream(this.BaseLogFileName + ext, FileMode.Create);
-                    fileLength = new FileInfo(this.BaseLogFileName + ext).Length;
+                    // Append keeps the content if the file could not be moved. Count from zero either way,
+                    // so a failed roll is retried after another SizeThreshold bytes instead of on every line.
+                    copy.Writer = writer = this.OpenLogFile(logFile);
+                    fileLength = 0;
                 }
             }
 
             reader.Dispose();
             writer.Dispose();
+        }
+
+        /// <summary>
+        /// Opens the log file for appending. If that fails, returns <see cref="Stream.Null"/> so that
+        /// the output of the process is still read; otherwise the process would block once the pipe is full.
+        /// </summary>
+        private Stream OpenLogFile(string path)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.Append);
+            }
+            catch (Exception e)
+            {
+                this.EventLogger.LogEvent("Failed to open log file " + path + ": " + e.Message);
+                return Stream.Null;
+            }
         }
     }
 
