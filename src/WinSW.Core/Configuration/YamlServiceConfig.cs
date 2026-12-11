@@ -298,6 +298,8 @@ namespace WinSW.Configuration
 
         public string? SecurityDescriptor => Expand(this.raw.SecurityDescriptor) ?? this.defaults.SecurityDescriptor;
 
+        public string[]? RequiredPrivileges => this.raw.RequiredPrivileges ?? this.defaults.RequiredPrivileges;
+
         internal sealed class RawYamlServiceConfig
         {
             public string? Id;
@@ -326,6 +328,7 @@ namespace WinSW.Configuration
             public List<RawYamlFailureAction>? OnFailure;
             public string? DelayedAutoStart;
             public string? SecurityDescriptor;
+            public string[]? RequiredPrivileges;
             public List<YamlExtensionConfig>? Extensions;
         }
 

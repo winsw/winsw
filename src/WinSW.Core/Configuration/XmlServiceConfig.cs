@@ -680,6 +680,26 @@ namespace WinSW
 
         public string? SecurityDescriptor => this.SingleElement("securityDescriptor", true);
 
+        public string[]? RequiredPrivileges
+        {
+            get
+            {
+                if (this.dom.SelectSingleNode("//requiredPrivileges") is null)
+                {
+                    return Defaults.RequiredPrivileges;
+                }
+
+                var nodeList = this.dom.SelectNodes("//requiredPrivileges/privilege")!;
+                string[] privileges = new string[nodeList.Count];
+                for (int i = 0; i < nodeList.Count; i++)
+                {
+                    privileges[i] = nodeList[i]!.InnerText.Trim();
+                }
+
+                return privileges;
+            }
+        }
+
         private Dictionary<string, string> LoadEnvironmentVariables()
         {
             var nodeList = this.dom.SelectNodes("//env")!;
