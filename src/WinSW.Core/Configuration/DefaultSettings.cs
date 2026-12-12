@@ -146,5 +146,7 @@ namespace WinSW.Configuration
         public List<string> ExtensionIds => new(0);
 
         public string? SecurityDescriptor => null;
+
+        public string[]? RequiredPrivileges => null;
     }
 }

@@ -310,6 +310,12 @@ namespace WinSW
                     sc.SetSecurityDescriptor(new RawSecurityDescriptor(securityDescriptor));
                 }
 
+                string[]? requiredPrivileges = config.RequiredPrivileges;
+                if (requiredPrivileges != null)
+                {
+                    sc.SetRequiredPrivileges(requiredPrivileges);
+                }
+
                 string eventLogSource = config.Name;
                 if (!EventLog.SourceExists(eventLogSource))
                 {

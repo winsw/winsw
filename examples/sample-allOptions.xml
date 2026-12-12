@@ -94,6 +94,18 @@ Their modification will not take affect without the service re-installation.
 
   <!--<securityDescriptor></securityDescriptor>-->
 
+  <!--
+    OPTION: requiredPrivileges
+    The privileges that the service process keeps. All other privileges are removed from its token when the service starts.
+    SeChangeNotifyPrivilege is always kept. By default, the service gets all privileges of its account.
+  -->
+
+  <!--
+  <requiredPrivileges>
+    <privilege>SeChangeNotifyPrivilege</privilege>
+  </requiredPrivileges>
+  -->
+
 <!--
 SECTION: Executable management
 -->

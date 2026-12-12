@@ -438,5 +438,26 @@ $@"<service>
             var sd = bldr.ToServiceDescriptor();
             Assert.That(sd.DelayedAutoStart, Is.EqualTo(enabled));
         }
+
+        [Test]
+        public void RequiredPrivileges_NotSet()
+        {
+            var sd = XmlServiceConfig.FromXML("<service><id>x</id><executable>x.exe</executable></service>");
+            Assert.That(sd.RequiredPrivileges, Is.Null);
+        }
+
+        [Test]
+        public void RequiredPrivileges()
+        {
+            var sd = XmlServiceConfig.FromXML(@"<service>
+  <id>x</id>
+  <executable>x.exe</executable>
+  <requiredPrivileges>
+    <privilege>SeChangeNotifyPrivilege</privilege>
+    <privilege> SeShutdownPrivilege </privilege>
+  </requiredPrivileges>
+</service>");
+            Assert.That(sd.RequiredPrivileges, Is.EqualTo(new[] { "SeChangeNotifyPrivilege", "SeShutdownPrivilege" }));
+        }
     }
 }

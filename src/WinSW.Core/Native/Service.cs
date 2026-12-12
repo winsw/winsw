@@ -241,6 +241,19 @@ namespace WinSW.Native
             }
         }
 
+        internal void SetRequiredPrivileges(string[] privileges)
+        {
+            // The marshaler adds the final null character.
+            string multiString = string.Join("\0", privileges) + "\0";
+            if (!ChangeServiceConfig2(
+                this.handle,
+                ServiceConfigInfoLevels.REQUIRED_PRIVILEGES_INFO,
+                new SERVICE_REQUIRED_PRIVILEGES_INFO { RequiredPrivileges = multiString }))
+            {
+                Throw.Command.Win32Exception("Failed to configure the required privileges.");
+            }
+        }
+
         internal void SetSecurityDescriptor(RawSecurityDescriptor securityDescriptor)
         {
             byte[] securityDescriptorBytes = new byte[securityDescriptor.BinaryLength];

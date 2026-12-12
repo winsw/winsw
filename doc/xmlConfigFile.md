@@ -265,6 +265,20 @@ For more information, see [Security Descriptor Definition Language](https://docs
 <securityDescriptor></securityDescriptor>
 ```
 
+### Required privileges
+
+The privileges that the service process keeps. When the service starts, Windows removes all other privileges from its process token. `SeChangeNotifyPrivilege` is always kept. If this option is not set, the service gets all privileges of its account.
+
+A user account that runs a service gets privileges such as `SeImpersonatePrivilege` and `SeCreateGlobalPrivilege`, and Windows reports such a process as elevated even if the account is not an administrator. With only `SeChangeNotifyPrivilege` the service and the processes it starts are not elevated.
+
+The option is applied by the `install` command and works like `sc.exe privs`. For more information, see [SERVICE_REQUIRED_PRIVILEGES_INFO](https://docs.microsoft.com/windows/win32/api/winsvc/ns-winsvc-service_required_privileges_infow) and [Privilege Constants](https://docs.microsoft.com/windows/win32/secauthz/privilege-constants).
+
+```xml
+<requiredPrivileges>
+  <privilege>SeChangeNotifyPrivilege</privilege>
+</requiredPrivileges>
+```
+
 ### Service account
 
 The service is installed as the [LocalSystem account](https://docs.microsoft.com/windows/win32/services/localsystem-account) by default. If your service does not need a high privilege level, consider using the [LocalService account](https://docs.microsoft.com/windows/win32/services/localservice-account), the [NetworkService account](https://docs.microsoft.com/windows/win32/services/networkservice-account) or a user account.

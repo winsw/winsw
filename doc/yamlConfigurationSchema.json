@@ -253,6 +253,14 @@
       "$id": "#/properties/securityDescriptor",
       "type": "string"
     },
+    "requiredPrivileges": {
+      "$id": "#/properties/requiredPrivileges",
+      "description": "The privileges that the service process keeps. All other privileges are removed from its token when the service starts.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "extensions": {
       "$id": "#/properties/extensions",
       "description": "Read extension.md for more details",

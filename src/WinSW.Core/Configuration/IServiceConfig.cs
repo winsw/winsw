@@ -90,5 +90,10 @@ namespace WinSW.Configuration
         bool DelayedAutoStart { get; }
 
         string? SecurityDescriptor { get; }
+
+        /// <summary>
+        /// The privileges the service process keeps, or <see langword="null"/> to keep the default set.
+        /// </summary>
+        string[]? RequiredPrivileges { get; }
     }
 }

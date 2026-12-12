@@ -523,5 +523,24 @@ download:
                 () => sd.Downloads,
                 Throws.TypeOf<InvalidDataException>().With.Message.StartsWith("Basic Auth is enabled, but password is not specified"));
         }
+
+        [Test]
+        public void RequiredPrivileges_NotSet()
+        {
+            var sd = YamlServiceConfig.FromYaml(@"id: x
+executable: x.exe");
+            Assert.That(sd.RequiredPrivileges, Is.Null);
+        }
+
+        [Test]
+        public void RequiredPrivileges()
+        {
+            var sd = YamlServiceConfig.FromYaml(@"id: x
+executable: x.exe
+requiredPrivileges:
+    - SeChangeNotifyPrivilege
+    - SeShutdownPrivilege");
+            Assert.That(sd.RequiredPrivileges, Is.EqualTo(new[] { "SeChangeNotifyPrivilege", "SeShutdownPrivilege" }));
+        }
     }
 }
