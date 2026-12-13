@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 
 namespace WinSW
 {
@@ -20,6 +21,11 @@ namespace WinSW
         public void Init()
         {
             this.PeriodicityType = this.DeterminePeriodicityType();
+            if (this.PeriodicityType == Periodicity.ERRONEOUS)
+            {
+                throw new InvalidDataException("The pattern '" + this.format + "' of the roll-by-time log mode must contain a date or time, for example yyyyMMdd.");
+            }
+
             this.nextRoll = this.NextTriggeringTime(this.currentRoll, this.period);
         }
 

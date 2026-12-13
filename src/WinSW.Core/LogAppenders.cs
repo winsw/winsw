@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Threading;
@@ -53,6 +54,11 @@ namespace WinSW
         }
 
         /// <summary>
+        /// Opens a log file. Errors are reported to <see cref="EventLogger"/> instead of being thrown.
+        /// </summary>
+        protected Stream OpenLogFile(string path, FileMode mode) => new LogFileStream(path, mode, this.EventLogger);
+
+        /// <summary>
         /// File replacement.
         /// </summary>
         protected void MoveFile(string sourceFileName, string destFileName)
@@ -61,7 +67,7 @@ namespace WinSW
             {
                 FileHelper.MoveOrReplaceFile(sourceFileName, destFileName);
             }
-            catch (IOException e)
+            catch (Exception e)
             {
                 this.EventLogger.LogEvent("Failed to move :" + sourceFileName + " to " + destFileName + " because " + e.Message);
             }
@@ -123,12 +129,12 @@ namespace WinSW
 
         protected override void LogOutput(StreamReader outputReader)
         {
-            new Thread(() => this.CopyStream(outputReader.BaseStream, new FileStream(this.OutputLogFileName, this.FileMode))).Start();
+            new Thread(() => this.CopyStream(outputReader.BaseStream, this.OpenLogFile(this.OutputLogFileName, this.FileMode))).Start();
         }
 
         protected override void LogError(StreamReader errorReader)
         {
-            new Thread(() => this.CopyStream(errorReader.BaseStream, new FileStream(this.ErrorLogFileName, this.FileMode))).Start();
+            new Thread(() => this.CopyStream(errorReader.BaseStream, this.OpenLogFile(this.ErrorLogFileName, this.FileMode))).Start();
         }
     }
 
@@ -174,6 +180,10 @@ namespace WinSW
         {
             this.Pattern = pattern;
             this.Period = period;
+
+            // Check the pattern now, so that a wrong one stops the service from starting
+            // instead of ending the logging thread after the process has started.
+            new PeriodicRollingCalendar(pattern, period).Init();
         }
 
         protected override void LogOutput(StreamReader outputReader)
@@ -194,14 +204,14 @@ namespace WinSW
             var periodicRollingCalendar = new PeriodicRollingCalendar(this.Pattern, this.Period);
             periodicRollingCalendar.Init();
 
-            var writer = new FileStream(this.BaseLogFileName + "_" + periodicRollingCalendar.Format + ext, FileMode.Append);
+            var writer = this.OpenLogFile(this.BaseLogFileName + "_" + periodicRollingCalendar.Format + ext, FileMode.Append);
             var copy = new StreamCopyOperation(reader.BaseStream, writer);
             while (copy.CopyLine() != 0)
             {
                 if (periodicRollingCalendar.ShouldRoll)
                 {
                     writer.Dispose();
-                    copy.Writer = writer = new FileStream(this.BaseLogFileName + "_" + periodicRollingCalendar.Format + ext, FileMode.Create);
+                    copy.Writer = writer = this.OpenLogFile(this.BaseLogFileName + "_" + periodicRollingCalendar.Format + ext, FileMode.Create);
                 }
             }
 
@@ -249,7 +259,7 @@ namespace WinSW
         private void CopyStreamWithRotation(StreamReader reader, string ext)
         {
             string logFile = this.BaseLogFileName + ext;
-            var writer = this.OpenLogFile(logFile);
+            var writer = this.OpenLogFile(logFile, FileMode.Append);
             var copy = new StreamCopyOperation(reader.BaseStream, writer);
             long fileLength = writer.Length;
 
@@ -287,30 +297,13 @@ namespace WinSW
 
                     // Append keeps the content if the file could not be moved. Count from zero either way,
                     // so a failed roll is retried after another SizeThreshold bytes instead of on every line.
-                    copy.Writer = writer = this.OpenLogFile(logFile);
+                    copy.Writer = writer = this.OpenLogFile(logFile, FileMode.Append);
                     fileLength = 0;
                 }
             }
 
             reader.Dispose();
             writer.Dispose();
-        }
-
-        /// <summary>
-        /// Opens the log file for appending. If that fails, returns <see cref="Stream.Null"/> so that
-        /// the output of the process is still read; otherwise the process would block once the pipe is full.
-        /// </summary>
-        private Stream OpenLogFile(string path)
-        {
-            try
-            {
-                return new FileStream(path, FileMode.Append);
-            }
-            catch (Exception e)
-            {
-                this.EventLogger.LogEvent("Failed to open log file " + path + ": " + e.Message);
-                return Stream.Null;
-            }
         }
     }
 
@@ -391,9 +384,9 @@ namespace WinSW
             string baseFileName = Path.GetFileName(this.BaseLogFileName);
             string logFile = this.BaseLogFileName + extension;
 
-            var writer = new FileStream(logFile, FileMode.Append);
+            var writer = this.OpenLogFile(logFile, FileMode.Append);
             var copy = new StreamCopyOperation(reader.BaseStream, writer);
-            long fileLength = new FileInfo(logFile).Length;
+            long fileLength = writer.Length;
 
             // The timer thread replaces the writer while this thread may be blocked in CopyLine.
             // CopyLine takes the same lock for every write, so it never writes to a disposed writer.
@@ -425,8 +418,8 @@ namespace WinSW
                             {
                                 // Reopen the log file even if the roll failed, or else every later write would fail.
                                 // Append keeps the content if the file could not be moved.
-                                copy.Writer = writer = new FileStream(logFile, FileMode.Append);
-                                fileLength = new FileInfo(logFile).Length;
+                                copy.Writer = writer = this.OpenLogFile(logFile, FileMode.Append);
+                                fileLength = writer.Length;
                             }
                         }
 
@@ -455,6 +448,9 @@ namespace WinSW
                     fileLength += written;
                     if (fileLength > this.SizeThreshold)
                     {
+                        // The file must be closed before it can be moved (https://github.com/winsw/winsw/issues/894).
+                        writer.Dispose();
+
                         try
                         {
                             // roll file
@@ -464,16 +460,16 @@ namespace WinSW
                                 baseDirectory,
                                 string.Format("{0}.{1}.#{2:D4}{3}", baseFileName, now.ToString(this.FilePattern), nextFileNumber, extension));
                             File.Move(logFile, nextFileName);
-
-                            // even if the log rotation fails, create a new one, or else
-                            // we'll infinitely try to roll.
-                            copy.Writer = writer = new FileStream(logFile, FileMode.Create);
-                            fileLength = new FileInfo(logFile).Length;
                         }
                         catch (Exception e)
                         {
                             this.EventLogger.LogEvent($"Failed to roll size time log: {e.Message}");
                         }
+
+                        // Append keeps the content if the file could not be moved. Count from zero either way,
+                        // so a failed roll is retried after another SizeThreshold bytes instead of on every line.
+                        copy.Writer = writer = this.OpenLogFile(logFile, FileMode.Append);
+                        fileLength = 0;
                     }
                 }
             }
@@ -491,8 +487,14 @@ namespace WinSW
 
             try
             {
-                foreach (string path in Directory.GetFiles(directory, "*" + fileExtension))
+                foreach (string path in Directory.GetFiles(directory, zipFileBaseName + ".*.#*" + fileExtension))
                 {
+                    // Other services may write their logs to the same directory. Only zip the files rolled by this one.
+                    if (!this.IsRolledFile(Path.GetFileName(path), zipFileBaseName, fileExtension))
+                    {
+                        continue;
+                    }
+
                     var fileInfo = new FileInfo(path);
                     if (fileInfo.LastWriteTimeUtc >= DateTime.UtcNow.AddDays(-this.ZipOlderThanNumDays.Value))
                     {
@@ -511,6 +513,24 @@ namespace WinSW
             {
                 this.EventLogger.LogEvent($"Failed to Zip files. Error {e.Message}");
             }
+        }
+
+        /// <summary>
+        /// Checks that the name is "{baseName}.{date in FilePattern}.#{number}{extension}".
+        /// </summary>
+        private bool IsRolledFile(string fileName, string baseName, string extension)
+        {
+            if (!fileName.StartsWith(baseName + ".", StringComparison.OrdinalIgnoreCase) ||
+                !fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            string rest = fileName.Substring(baseName.Length + 1, fileName.Length - baseName.Length - 1 - extension.Length);
+            int hashIndex = rest.LastIndexOf(".#", StringComparison.Ordinal);
+            return hashIndex > 0 &&
+                int.TryParse(rest.Substring(hashIndex + 2), NumberStyles.None, CultureInfo.InvariantCulture, out _) &&
+                DateTime.TryParseExact(rest.Substring(0, hashIndex), this.FilePattern, CultureInfo.CurrentCulture, DateTimeStyles.None, out _);
         }
 
         private void ZipOneFile(string sourceFilePath, string entryName, string zipFilePath)
