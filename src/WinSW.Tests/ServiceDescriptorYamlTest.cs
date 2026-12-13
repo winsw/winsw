@@ -301,7 +301,7 @@ log:
     logPath: c:\\
     mode: roll-by-time
     period: 7
-    pattern: log pattern";
+    pattern: yyyyMMdd";
 
             var serviceDescriptor = YamlServiceConfig.FromYaml(yaml);
 
@@ -310,7 +310,7 @@ log:
             var logHandler = serviceDescriptor.Log.CreateLogHandler() as TimeBasedRollingLogAppender;
             Assert.That(logHandler, Is.Not.Null);
             Assert.That(logHandler.Period, Is.EqualTo(7));
-            Assert.That(logHandler.Pattern, Is.EqualTo("log pattern"));
+            Assert.That(logHandler.Pattern, Is.EqualTo("yyyyMMdd"));
         }
 
         [Test]

@@ -7,3 +7,4 @@ using System.Runtime.CompilerServices;
 [assembly: AssemblyMetadata("IsTrimmable", "True")]
 #endif
 [assembly: InternalsVisibleTo("WinSW")]
+[assembly: InternalsVisibleTo("WinSW.Tests")]

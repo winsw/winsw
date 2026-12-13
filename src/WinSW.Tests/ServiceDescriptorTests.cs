@@ -257,7 +257,7 @@ $@"<service>
                                    + "<logpath>c:\\</logpath>"
                                    + "<log mode=\"roll-by-time\">"
                                    + "<period>7</period>"
-                                   + "<pattern>log pattern</pattern>"
+                                   + "<pattern>yyyyMMdd</pattern>"
                                    + "</log>"
                                    + "</service>";
 
@@ -267,7 +267,7 @@ $@"<service>
             var logHandler = serviceDescriptor.Log.CreateLogHandler() as TimeBasedRollingLogAppender;
             Assert.That(logHandler, Is.Not.Null);
             Assert.That(logHandler.Period, Is.EqualTo(7));
-            Assert.That(logHandler.Pattern, Is.EqualTo("log pattern"));
+            Assert.That(logHandler.Pattern, Is.EqualTo("yyyyMMdd"));
         }
 
         [Test]

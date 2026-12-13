@@ -90,6 +90,7 @@ It is a potential subject for removal.
 ```
 
 The `zipOlderThanNumDays` can only be used in conjection with autoRollAtTime, provide the number of days of files to keep.
+Only the files rolled by this service, such as `myapp.20130101.#0001.out.log`, are archived. Other files in the log directory are not touched.
 
 ```xml
 <log mode="roll-by-size-time">
@@ -106,6 +107,10 @@ The zipDateFormat can only be used in conjection with autoRollAtTime, provide th
   <zipDateFormat>yyyyMM</zipDateFormat>
 </log>
 ```
+
+## When a log file cannot be written
+
+If a log file cannot be opened or written, for example because another process has it open or the disk is full, WinSW reports it in the Windows Event Log and drops the output of the process until the file can be written again. It tries again every 10 seconds. The service keeps running.
 
 ## Error reporting
 

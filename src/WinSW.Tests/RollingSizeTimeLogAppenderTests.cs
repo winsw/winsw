@@ -1,14 +1,11 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
-using System.Text;
-using System.Threading;
 using NUnit.Framework;
 using WinSW;
 using winswTests.Util;
+using static winswTests.Util.LogTestHelper;
 
 namespace winswTests
 {
@@ -70,48 +67,6 @@ namespace winswTests
             Assert.That(eventLogger.Messages, Is.Empty);
 
             output.Dispose();
-        }
-
-        private static void WriteLine(Stream stream, string line)
-        {
-            byte[] bytes = Encoding.ASCII.GetBytes(line + "\n");
-            stream.Write(bytes, 0, bytes.Length);
-            stream.Flush();
-        }
-
-        private static string ReadFile(string path)
-        {
-            if (!File.Exists(path))
-            {
-                return string.Empty;
-            }
-
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
-        }
-
-        private static void WaitFor(Func<bool> condition, string message)
-        {
-            var stopwatch = Stopwatch.StartNew();
-            while (!condition())
-            {
-                if (stopwatch.Elapsed > TimeSpan.FromSeconds(10))
-                {
-                    Assert.Fail(message);
-                }
-
-                Thread.Sleep(50);
-            }
-        }
-
-        private sealed class TestEventLogger : IEventLogger
-        {
-            internal readonly List<string> Messages = new();
-
-            public void LogEvent(string message) => this.Messages.Add(message);
-
-            public void LogEvent(string message, EventLogEntryType type) => this.Messages.Add(message);
         }
     }
 }
