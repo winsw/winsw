@@ -37,7 +37,7 @@ jobs:
     - name: Install .NET
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: 10.0.x
     - uses: nuget/setup-nuget@v3
       with:
         nuget-version: '6.x'
@@ -51,9 +51,9 @@ jobs:
       working-directory: ./src
       run: |
         dotnet build WinSW.sln --configuration ${{ matrix.configuration }} -p:Version=$env:VERSION
-        dotnet publish -c ${{ matrix.configuration }} -f net8.0-windows -r win-x64 --self-contained WinSW\WinSW.csproj -p:Version=$env:VERSION
-        dotnet publish -c ${{ matrix.configuration }} -f net8.0-windows -r win-x86 --self-contained WinSW\WinSW.csproj -p:Version=$env:VERSION
-        dotnet publish -c ${{ matrix.configuration }} -f net8.0-windows -r win-arm64 --self-contained WinSW\WinSW.csproj -p:Version=$env:VERSION
+        dotnet publish -c ${{ matrix.configuration }} -f net10.0-windows -r win-x64 --self-contained WinSW\WinSW.csproj -p:Version=$env:VERSION
+        dotnet publish -c ${{ matrix.configuration }} -f net10.0-windows -r win-x86 --self-contained WinSW\WinSW.csproj -p:Version=$env:VERSION
+        dotnet publish -c ${{ matrix.configuration }} -f net10.0-windows -r win-arm64 --self-contained WinSW\WinSW.csproj -p:Version=$env:VERSION
 
 
     # Execute all unit tests in the solution
