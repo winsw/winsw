@@ -19,7 +19,7 @@ namespace WinSW.Native
             try
             {
                 userName = Marshal.PtrToStringUni((IntPtr)credential->UserName);
-                password = Marshal.PtrToStringUni(credential->CredentialBlob, credential->CredentialBlobSize);
+                password = Marshal.PtrToStringUni(credential->CredentialBlob, credential->CredentialBlobSize / sizeof(char));
                 return true;
             }
             finally
