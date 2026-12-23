@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.ServiceProcess;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using WinSW.Configuration;
 using WinSW.Native;
@@ -132,6 +133,15 @@ namespace WinSW
             return TimeSpan.FromMilliseconds(int.Parse(v, NumberFormatInfo.InvariantInfo));
         }
 
+        /// <summary>
+        /// Replaces line breaks, and the white space around them, with a single space.
+        /// This allows users to provide multi-line arguments in the XML for readability.
+        /// </summary>
+        private static string? JoinLines(string? arguments)
+        {
+            return arguments is null ? null : Regex.Replace(arguments, @"\s*[\n\r]+\s*", " ");
+        }
+
         private string SingleElement(string tagName)
         {
             return this.SingleElementOrNull(tagName) ?? throw new InvalidDataException("<" + tagName + "> is missing in configuration XML");
@@ -186,17 +196,17 @@ namespace WinSW
         /// <summary>
         /// The <c>arguments</c> element.
         /// </summary>
-        public override string Arguments => this.SingleElementOrNull("arguments") ?? base.Arguments;
+        public override string Arguments => JoinLines(this.SingleElementOrNull("arguments")) ?? base.Arguments;
 
         /// <summary>
         /// The <c>startarguments</c> element.
         /// </summary>
-        public override string? StartArguments => this.SingleElementOrNull("startarguments");
+        public override string? StartArguments => JoinLines(this.SingleElementOrNull("startarguments"));
 
         /// <summary>
         /// The <c>stoparguments</c> element.
         /// </summary>
-        public override string? StopArguments => this.SingleElementOrNull("stoparguments");
+        public override string? StopArguments => JoinLines(this.SingleElementOrNull("stoparguments"));
 
         public ProcessCommand Prestart => this.GetProcessCommand(Names.Prestart);
 
@@ -677,7 +687,7 @@ namespace WinSW
             return node is null ? default : new ProcessCommand
             {
                 Executable = GetInnerText(Names.Executable),
-                Arguments = GetInnerText(Names.Arguments),
+                Arguments = JoinLines(GetInnerText(Names.Arguments)),
                 StdoutPath = GetInnerText(Names.StdoutPath),
                 StderrPath = GetInnerText(Names.StderrPath),
             };

@@ -349,6 +349,49 @@ $@"<service>
             Assert.Equal("arg", config.Arguments);
         }
 
+        /// <summary>
+        /// https://github.com/winsw/winsw/issues/865
+        /// </summary>
+        [Theory]
+        [InlineData("\n  arg1\n  \"arg 2\"\n\n  arg3\n", " arg1 \"arg 2\" arg3 ")]
+        [InlineData("arg1\r\narg2", "arg1 arg2")]
+        [InlineData(" arg1  \"arg  2\"\targ3 ", " arg1  \"arg  2\"\targ3 ")]
+        [InlineData("", "")]
+        public void Arguments_MultiLine(string arguments, string expected)
+        {
+            string command = $"<executable>exe</executable><arguments>{arguments}</arguments>";
+            var config = ConfigXmlBuilder.Create(this.output)
+                .WithTag("arguments", arguments)
+                .WithTag("startarguments", arguments)
+                .WithTag("stoparguments", arguments)
+                .WithTag("prestart", command)
+                .WithTag("poststart", command)
+                .WithTag("prestop", command)
+                .WithTag("poststop", command)
+                .ToServiceConfig(true);
+
+            Assert.Equal(expected, config.Arguments);
+            Assert.Equal(expected, config.StartArguments);
+            Assert.Equal(expected, config.StopArguments);
+            Assert.Equal(expected, config.Prestart.Arguments);
+            Assert.Equal(expected, config.Poststart.Arguments);
+            Assert.Equal(expected, config.Prestop.Arguments);
+            Assert.Equal(expected, config.Poststop.Arguments);
+        }
+
+        [Fact]
+        public void Arguments_Omitted()
+        {
+            var config = ConfigXmlBuilder.Create(this.output)
+                .WithTag("prestart", "<executable>exe</executable>")
+                .ToServiceConfig(true);
+
+            Assert.Equal(string.Empty, config.Arguments);
+            Assert.Null(config.StartArguments);
+            Assert.Null(config.StopArguments);
+            Assert.Null(config.Prestart.Arguments);
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
