@@ -1,0 +1,13 @@
+<!-- Place this file next to nginx.exe in the unpacked nginx for Windows directory.
+     In bundled mode, rename the WinSW executable to nginx-service.exe. -->
+<service>
+  <id>nginx</id>
+  <name>nginx</name>
+  <description>Serves HTTP requests using nginx for Windows.</description>
+  <executable>%BASE%\nginx.exe</executable>
+  <!-- nginx resolves relative paths, including logs/nginx.pid, from this directory. -->
+  <workingdirectory>%BASE%</workingdirectory>
+  <startarguments>-c conf/nginx.conf</startarguments>
+  <stoparguments>-c conf/nginx.conf -s quit</stoparguments>
+  <log mode="roll" />
+</service>
