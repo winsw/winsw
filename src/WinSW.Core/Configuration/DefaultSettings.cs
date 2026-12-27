@@ -99,7 +99,8 @@ namespace WinSW.Configuration
 
             public override string Directory => Path.GetDirectoryName(this.defaults.ExecutablePath)!;
 
-            public override int? SizeThreshold => 1024 * 10 * RollingSizeTimeLogAppender.BytesPerKB;
+            // in KB, like the sizeThreshold setting
+            public override int? SizeThreshold => 10 * 1024;
 
             public override int? KeepFiles => SizeBasedRollingLogAppender.DefaultFilesToKeep;
 
