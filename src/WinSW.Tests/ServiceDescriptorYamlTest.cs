@@ -289,6 +289,30 @@ log:
             Assert.That(logHandler.FilesToKeep, Is.EqualTo(113));
         }
 
+        [TestCase("roll-by-size")]
+        [TestCase("roll-by-size-time")]
+        public void DefaultSizeThreshold(string mode)
+        {
+            string yaml = $@"
+id: service.exe
+name: Service
+description: The Service.
+executable: node.exe
+log:
+    mode: {mode}
+    pattern: yyyy-MM-dd";
+
+            var serviceDescriptor = YamlServiceConfig.FromYaml(yaml);
+
+            serviceDescriptor.BaseName = "service";
+
+            var logHandler = serviceDescriptor.Log.CreateLogHandler();
+            int sizeThreshold = logHandler is SizeBasedRollingLogAppender sizeBased
+                ? sizeBased.SizeThreshold
+                : ((RollingSizeTimeLogAppender)logHandler).SizeThreshold;
+            Assert.That(sizeThreshold, Is.EqualTo(10 * 1024 * 1024));
+        }
+
         [Test]
         public void LogModeRollByTime()
         {
