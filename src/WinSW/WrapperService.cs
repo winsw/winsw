@@ -374,7 +374,15 @@ namespace WinSW
                 effectiveWaitHint = (int)this.config.WaitHint.TotalMilliseconds;
             }
 
-            this.RequestAdditionalTime(effectiveWaitHint);
+            try
+            {
+                this.RequestAdditionalTime(effectiveWaitHint);
+            }
+            catch (InvalidOperationException)
+            {
+                // There is no pending start or stop request to extend. This is the case in the test and testwait
+                // commands, and during system shutdown, where the service is still in the running state.
+            }
         }
 
         private void SignalStopped()
